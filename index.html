@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GEL Inventory Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--panel-header:#fafafa;--border:#e0e0e0;--muted:#605e5c;--text:#323130;--accent:#0078d4;--accent-hover:#106ebe;--accent-2:#00bcf2;--accent-3:#107c10;--warning:#ffb900;--error:#d13438;--shadow:0 1.6px 3.6px 0 rgba(0,0,0,0.132),0 0.3px 0.9px 0 rgba(0,0,0,0.108);--shadow-hover:0 3.2px 7.2px 0 rgba(0,0,0,0.132),0 0.6px 1.8px 0 rgba(0,0,0,0.108);--card-radius:4px;--gap:12px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.app{max-width:1600px;margin:0 auto;padding:20px;min-height:100vh}
+.header{background:var(--panel);padding:16px 24px;margin:-20px -20px 20px -20px;border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.header-content{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1600px;margin:0 auto}
+.title{display:flex;align-items:center;gap:14px}
+.logo{width:48px;height:48px;border-radius:4px;background:linear-gradient(135deg,#0078d4,#106ebe);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;box-shadow:var(--shadow)}
+.title h1{font-size:20px;margin:0;font-weight:600;color:var(--text);letter-spacing:-0.3px}
+.title p{margin:4px 0 0 0;font-size:13px;color:var(--muted);font-weight:400}
+.filter-bar{background:var(--panel);padding:16px 24px;margin:0 -20px 20px -20px;border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.filter-container{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:1600px;margin:0 auto}
+.filter-label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-right:8px}
+.filter{background:var(--panel);border:1px solid var(--border);padding:8px 12px;border-radius:4px;min-width:180px;display:flex;flex-direction:column;gap:4px;transition:all 0.2s}
+.filter:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.filter label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;display:block}
+.filter select,.filter input{border:0;font-size:13px;outline:none;background:transparent;width:100%;cursor:pointer;color:var(--text);font-weight:500;padding:2px 0}
+.actions{display:flex;gap:8px;margin-left:auto}
+.btn{background:var(--accent);border:0;color:#fff;padding:9px 16px;border-radius:4px;cursor:pointer;font-weight:600;font-size:13px;transition:all 0.2s;box-shadow:var(--shadow);letter-spacing:0.2px}
+.btn:hover{background:var(--accent-hover);box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.secondary{background:var(--panel);color:var(--accent);border:1px solid var(--border);box-shadow:none}
+.btn.secondary:hover{border-color:var(--accent);background:#f5f5f5}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--gap)}
+.kpi{background:var(--panel);border:1px solid var(--border);padding:20px;border-radius:var(--card-radius);display:flex;flex-direction:column;justify-content:space-between;min-height:110px;box-shadow:var(--shadow);transition:all 0.2s;position:relative;overflow:hidden}
+.kpi:hover{box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.kpi .value{font-size:32px;color:var(--accent);font-weight:700;line-height:1.2;margin-bottom:8px}
+.kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:0.5px;line-height:1.4}
+.kpi .trend{font-size:12px;color:var(--accent-3);margin-top:6px;font-weight:500}
+.kpi .icon{position:absolute;right:16px;top:16px;font-size:28px;opacity:0.15;color:var(--accent)}
+.chart-panel{background:var(--panel);border:1px solid var(--border);padding:0;border-radius:var(--card-radius);height:380px;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:all 0.2s}
+.chart-panel:hover{box-shadow:var(--shadow-hover)}
+.chart-header{background:var(--panel-header);padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.chart-header h3{margin:0;font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.2px}
+.chart-area{flex:1;position:relative;padding:16px}
+.panel-left{grid-column:1/span 6}
+.panel-right{grid-column:7/span 6}
+.table-panel{background:var(--panel);border:1px solid var(--border);padding:0;border-radius:var(--card-radius);box-shadow:var(--shadow);transition:all 0.2s}
+.table-panel:hover{box-shadow:var(--shadow-hover)}
+.table-header{background:var(--panel-header);padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.table-header h3{margin:0;font-size:14px;font-weight:600;color:var(--text);letter-spacing:-0.2px}
+.table-description{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.table-content{padding:20px;max-height:320px;overflow:auto}
+.table-content::-webkit-scrollbar{width:8px;height:8px}
+.table-content::-webkit-scrollbar-track{background:var(--panel-header)}
+.table-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.table-content::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #f5f5f5}
+th{background:transparent;font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:0.5px;border-bottom:2px solid var(--border)}
+tbody tr{transition:background 0.15s}
+tbody tr:hover{background:#fafafa}
+tbody tr:last-child td{border-bottom:none}
+.status-badge{display:inline-block;padding:4px 10px;border-radius:3px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.3px}
+.status-critical{background:#fef0f0;color:var(--error)}
+.status-warning{background:#fffbf0;color:#ff8c00}
+.status-good{background:#f0f9f0;color:var(--accent-3)}
+.erp-module{background:linear-gradient(135deg,#fafafa 0%,#fff 100%);border:1px solid var(--border);border-radius:var(--card-radius);padding:16px 20px;margin-bottom:20px;box-shadow:var(--shadow)}
+.erp-header{font-weight:600;color:var(--text);font-size:13px;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:8px}
+.erp-header::before{content:'⚙';font-size:16px}
+.erp-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+@media (max-width:1200px){
+.panel-left,.panel-right{grid-column:1/-1}
+.table-panel{grid-column:1/-1!important}
+}
+@media (max-width:768px){
+.app{padding:12px}
+.header{margin:-12px -12px 12px -12px}
+.filter-bar{margin:0 -12px 12px -12px}
+.kpis{grid-template-columns:1fr}
+.filter-container{flex-direction:column;align-items:stretch}
+.filter{min-width:100%}
+.actions{width:100%;margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+<div class="header-content">
+<div class="title">
+<div class="logo">GEL</div>
+<div>
+<h1>Inventory Analytics & Strategy Dashboard</h1>
+<p>Real-time insights on inventory health and purchasing optimization</p>
+</div>
+</div>
+</div>
+</div>
+<div class="filter-bar">
+<div class="filter-container">
+<span class="filter-label">Filters</span>
+<div class="filter">
+<label for="filterWarehouse">Warehouse</label>
+<select id="filterWarehouse" onchange="runDataPipeline()"><option value="All">All Warehouses</option></select>
+</div>
+<div class="filter">
+<label for="filterDivision">Division</label>
+<select id="filterDivision" onchange="runDataPipeline()"><option value="All">All Divisions</option></select>
+</div>
+<div class="actions">
+<button class="btn secondary" id="resetFilters">Reset Filters</button>
+</div>
+</div>
+</div>
+<div class="erp-module">
+<div class="erp-header">ERP Planning Module - Replenishment Policy</div>
+<div class="erp-controls">
+<div class="filter" style="min-width:220px;border:1px solid var(--border)">
+<label for="inputLeadTime">Lead Time (Days)</label>
+<input id="inputLeadTime" type="number" min="1" max="60" value="15" onchange="runDataPipeline()"/>
+</div>
+<div class="filter" style="min-width:220px;border:1px solid var(--border)">
+<label for="inputSafetyStock">Safety Stock (Days)</label>
+<input id="inputSafetyStock" type="number" min="1" max="30" value="7" onchange="runDataPipeline()"/>
+</div>
+</div>
+</div>
+<div class="grid">
+<div class="kpis">
+<div class="kpi">
+<div class="icon">📊</div>
+<div class="value" id="kpiTurnover">0.0</div>
+<div class="label">Inventory Turnover Rate</div>
+<div class="trend" id="trendTurnover"></div>
+</div>
+<div class="kpi">
+<div class="icon">📦</div>
+<div class="value" id="kpiReorderPoint">0</div>
+<div class="label">Avg Reorder Point (Days)</div>
+<div class="trend" id="trendROP"></div>
+</div>
+<div class="kpi">
+<div class="icon">💰</div>
+<div class="value" id="kpiConsolidationSavings">$0K</div>
+<div class="label">Consolidation Savings (YTD)</div>
+<div class="trend" id="trendSavings"></div>
+</div>
+<div class="kpi">
+<div class="icon">🤖</div>
+<div class="value" id="kpiForecastAccuracy">0%</div>
+<div class="label">AI Forecast Accuracy</div>
+<div class="trend" id="trendAccuracy"></div>
+</div>
+</div>
+<div class="panel-left chart-panel">
+<div class="chart-header"><h3>Monthly Revenue Trend</h3></div>
+<div class="chart-area"><canvas id="revenueChart"></canvas></div>
+</div>
+<div class="panel-right chart-panel">
+<div class="chart-header"><h3>Inventory Value by Warehouse</h3></div>
+<div class="chart-area"><canvas id="inventoryValueChart"></canvas></div>
+</div>
+<div class="table-panel" style="grid-column:1/span 6">
+<div class="table-header">
+<div>
+<h3>Slow-Moving & Obsolete (SLOB) Alert</h3>
+<div class="table-description" id="slobCriteriaText">Items with turnover less than 1.5</div>
+</div>
+<div class="filter" style="min-width:200px;border:1px solid var(--border)">
+<label for="slobCriteria">Turnover Threshold</label>
+<select id="slobCriteria" onchange="runDataPipeline()">
+<option value="1.5" selected>Less than 1.5 (Standard)</option>
+<option value="2.0">Less than 2.0 (Warning)</option>
+<option value="1.0">Less than 1.0 (Critical)</option>
+</select>
+</div>
+</div>
+<div class="table-content">
+<table>
+<thead><tr><th>Product ID</th><th>Turnover</th><th>Warehouse</th><th>Division</th><th>Value</th></tr></thead>
+<tbody id="slobTableBody"></tbody>
+</table>
+</div>
+</div>
+<div class="table-panel" style="grid-column:7/span 6">
+<div class="table-header">
+<div>
+<h3>Reorder Alert & Root Cause Analysis</h3>
+<div class="table-description">Critical inventory needs</div>
+</div>
+</div>
+<div class="table-content">
+<table>
+<thead><tr><th>Product ID</th><th>Stock</th><th>ROP</th><th>Status</th><th>Root Cause</th></tr></thead>
+<tbody id="reorderTableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<script>
+const W=['Castries','Vieux Fort'],D=['Electronics','Apparel','Furniture'],M=['Jan','Feb','Mar','Apr','May','Jun'];
+const P=[],N=200,R=0.35,S=0.35,H=1.2,F=15;
+for(let i=1;i<=N;i++){
+const d=D[i%D.length],w=W[i%W.length],u=Math.round(Math.random()*200+100);
+const b=(u*0.1)+(i%5)*8+20;
+const ms=M.map(()=>Math.round(Math.random()*1.5*b+0.5*b)+1);
+const a=ms.reduce((x,y)=>x+y,0)/6;
+const f=Math.round(a*(1+(Math.random()*0.2-0.1)));
+let fa=Math.round(90-(Math.abs(f-a)/a)*15);fa=Math.max(70,fa);
+const l=Math.round(Math.random()*20+5),ss=Math.round(Math.random()*10+3);
+const de=a/30,tr=Math.ceil(de*22);
+let c;const fs=i<=F;
+if(fs){
+const m=Math.random()*5+15;c=Math.round(tr*m);
+}else if(Math.random()<S){
+const m=Math.random()*3+6;c=Math.round(tr*m);
+}else if(Math.random()<R){
+c=Math.max(5,Math.round(Math.random()*(tr*0.8)+5));
+}else{
+c=Math.round(Math.random()*100+tr);}
+c=Math.max(1,c);
+P.push({id:`PRD-${String(i).padStart(3,'0')}`,name:`${d} Item ${i}`,division:d,warehouse:w,unitCost:u,currentStock:c,monthlySales:ms,avgMonthlyDemand:a,forecastedDemand:f,forecastAccuracy:fa,leadTimeDays:l,safetyStockDays:ss});}
+const RP={leadTime:15,safetyStock:7};
+let ic,rc;
+function calc(p,l,s){
+let td=0,tc=0,tf=0;
+const m=p.map(x=>{
+const dd=x.avgMonthlyDemand/30;
+const ru=Math.ceil(dd*l+dd*s);
+const iv=x.currentStock*x.unitCost;
+const ac=x.monthlySales.reduce((a,b)=>a+b,0)*2*x.unitCost;
+const tr=iv>0?(ac/iv).toFixed(2):0;
+if(ru>0){td+=(ru/dd);tc++;}
+tf+=x.forecastAccuracy;
+return{...x,ropUnits:ru,inventoryValue:iv,dailyDemand:dd,turnoverRate:parseFloat(tr)};
+});
+const at=m.length?(m.reduce((s,x)=>s+x.turnoverRate,0)/m.length):0;
+const ar=tc?(td/tc):0;
+const af=m.length?(tf/m.length).toFixed(0):0;
+const ti=m.reduce((s,x)=>s+x.inventoryValue,0);
+return{metrics:m,kpis:{avgTurnover:at,avgRopDays:ar,totalInventoryValue:ti,avgForecastAccuracy:af}};}
+function cs(p){
+const t=p.reduce((s,x)=>s+(x.avgMonthlyDemand*6*x.unitCost),0);
+return Math.round(t*0.05/1000);}
+function upKPI(d,m){
+const k=d.kpis;
+document.getElementById('kpiTurnover').textContent=k.avgTurnover.toFixed(1);
+document.getElementById('trendTurnover').textContent=k.avgTurnover>=2.0?'▲ Healthy':k.avgTurnover>=1.5?'● Moderate':'▼ Needs Attention';
+document.getElementById('trendTurnover').style.color=k.avgTurnover>=2.0?'var(--accent-3)':k.avgTurnover>=1.5?'var(--warning)':'var(--error)';
+document.getElementById('kpiReorderPoint').textContent=Math.round(k.avgRopDays);
+document.getElementById('trendROP').textContent=`${RP.leadTime+RP.safetyStock} days policy`;
+const sv=cs(m);
+document.getElementById('kpiConsolidationSavings').textContent=`$${sv}K`;
+document.getElementById('trendSavings').textContent='▲ 5% optimization';
+document.getElementById('trendSavings').style.color='var(--accent-3)';
+document.getElementById('kpiForecastAccuracy').textContent=`${k.avgForecastAccuracy}%`;
+document.getElementById('trendAccuracy').textContent=k.avgForecastAccuracy>=80?'▲ Excellent':k.avgForecastAccuracy>=70?'● Good':'▼ Improving';
+document.getElementById('trendAccuracy').style.color=k.avgForecastAccuracy>=80?'var(--accent-3)':'var(--warning)';}
+function upCh(m){
+const sd=M.map((x,i)=>m.reduce((s,p)=>s+(p.monthlySales[i]*p.unitCost),0));
+if(rc){rc.data.datasets[0].data=sd;rc.update();}else{
+rc=new Chart(document.getElementById('revenueChart').getContext('2d'),{type:'line',data:{labels:M,datasets:[{label:'Revenue ($)',data:sd,borderColor:'#0078d4',backgroundColor:'rgba(0,120,212,0.08)',fill:true,tension:0.4,borderWidth:3,pointRadius:5,pointHoverRadius:7,pointBackgroundColor:'#0078d4',pointBorderColor:'#fff',pointBorderWidth:2}]},options:{plugins:{legend:{display:true,position:'top',labels:{font:{size:12},padding:15}},tooltip:{backgroundColor:'rgba(0,0,0,0.8)',padding:12,callbacks:{label:c=>'Revenue: $'+c.parsed.y.toLocaleString()}}},responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}});}
+const wv=W.map(w=>m.filter(p=>p.warehouse===w).reduce((s,p)=>s+p.inventoryValue,0));
+if(ic){ic.data.datasets[0].data=wv;ic.data.labels=W;ic.update();}else{
+ic=new Chart(document.getElementById('inventoryValueChart').getContext('2d'),{type:'bar',data:{labels:W,datasets:[{label:'Inventory Value ($)',data:wv,backgroundColor:['#0078d4','#00bcf2'],borderRadius:6,borderSkipped:false}]},options:{plugins:{legend:{display:true,position:'top',labels:{font:{size:12},padding:15}},tooltip:{backgroundColor:'rgba(0,0,0,0.8)',padding:12,callbacks:{label:c=>'Value: $'+c.parsed.y.toLocaleString()}}},responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'K',font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11}},grid:{display:false}}}}});}}
+function rST(m){
+const sc=parseFloat(document.getElementById('slobCriteria').value);
+const si=m.filter(p=>p.turnoverRate<sc).sort((a,b)=>a.turnoverRate-b.turnoverRate);
+const tb=document.getElementById('slobTableBody');tb.innerHTML='';
+document.getElementById('slobCriteriaText').textContent=`Items with turnover less than ${sc}`;
+if(si.length===0){tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px"><span class="status-badge status-good">✓ No Slow-Moving Inventory</span></td></tr>';return;}
+si.slice(0,8).forEach(p=>{
+const tr=document.createElement('tr');
+tr.innerHTML=`<td style="font-weight:600">${p.id}</td><td><span style="color:var(--error);font-weight:700">${p.turnoverRate.toFixed(2)}</span></td><td>${p.warehouse}</td><td>${p.division}</td><td style="font-weight:600">$${Math.round(p.inventoryValue).toLocaleString()}</td>`;
+tb.appendChild(tr);});}
+function rRT(m){
+const ra=m.filter(p=>p.currentStock<=p.ropUnits).sort((a,b)=>(a.currentStock/a.ropUnits)-(b.currentStock/b.ropUnits));
+const tb=document.getElementById('reorderTableBody');tb.innerHTML='';
+if(ra.length===0){tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:20px"><span class="status-badge status-good">✓ All Items Within Safety Stock</span></td></tr>';return;}
+ra.slice(0,8).forEach(p=>{
+let sc='status-warning',st='REORDER';
+if(p.currentStock<=p.ropUnits*0.5){sc='status-critical';st='CRITICAL';}
+const ds=p.avgMonthlyDemand>p.forecastedDemand*H;
+const lb=p.leadTimeDays>RP.leadTime+5;
+const oc=p.unitCost>200&&p.dailyDemand>10;
+const cd=p.currentStock<=5;
+let rc='Policy: Safety Stock Depletion';
+if(cd)rc='Emergency Stock Depletion';
+else if(lb&&Math.random()<0.4)rc='Vendor Lead Time Breach';
+else if(ds&&Math.random()<0.4)rc='Demand Spike (AI Mismatch)';
+else if(p.warehouse==='Vieux Fort'&&Math.random()<0.15)rc='Transfer Delay (Vieux Fort)';
+else if(oc&&Math.random()<0.25)rc='Insufficient MOQ';
+const tr=document.createElement('tr');
+tr.innerHTML=`<td style="font-weight:600">${p.id}</td><td>${p.currentStock}</td><td>${p.ropUnits}</td><td><span class="status-badge ${sc}">${st}</span></td><td style="font-size:12px">${rc}</td>`;
+tb.appendChild(tr);});}
+function pFO(){
+const ws=document.getElementById('filterWarehouse');
+const ds=document.getElementById('filterDivision');
+ws.innerHTML='<option value="All">All Warehouses</option>';
+W.forEach(w=>{const o=document.createElement('option');o.value=w;o.textContent=w;ws.appendChild(o);});
+ds.innerHTML='<option value="All">All Divisions</option>';
+D.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ds.appendChild(o);});}
+function runDataPipeline(){
+const wh=document.getElementById('filterWarehouse').value;
+const dv=document.getElementById('filterDivision').value;
+RP.leadTime=parseInt(document.getElementById('inputLeadTime').value)||15;
+RP.safetyStock=parseInt(document.getElementById('inputSafetyStock').value)||7;
+const f=P.filter(p=>{
+if(wh!=='All'&&p.warehouse!==wh)return false;
+if(dv!=='All'&&p.division!==dv)return false;
+return true;});
+const r=calc(f,RP.leadTime,RP.safetyStock);
+upKPI(r,f);upCh(r.metrics);rRT(r.metrics);rST(r.metrics);}
+function rst(){
+document.getElementById('filterWarehouse').value='All';
+document.getElementById('filterDivision').value='All';
+document.getElementById('inputLeadTime').value='15';
+document.getElementById('inputSafetyStock').value='7';
+document.getElementById('slobCriteria').value='1.5';
+RP.leadTime=15;RP.safetyStock=7;
+runDataPipeline();}
+document.addEventListener('DOMContentLoaded',()=>{pFO();upCh([]);runDataPipeline();});
+document.getElementById('resetFilters').addEventListener('click',rst);
+</script>
+</body>
+</html>
